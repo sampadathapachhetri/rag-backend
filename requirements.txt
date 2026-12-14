@@ -1,0 +1,15 @@
+
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic-settings
+sqlalchemy
+qdrant-client
+redis
+sentence-transformers
+groq
+pypdf
+python-dotenv
+email-validator
+pytest
+httpx
