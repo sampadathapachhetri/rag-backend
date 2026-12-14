@@ -1,8 +1,70 @@
 # RAG Backend API
 
-A modular Retrieval-Augmented Generation (RAG) backend built with **FastAPI**, **Qdrant**, **Redis**, **SQLite**, and **Groq LLM**.
+A modular Retrieval-Augmented Generation (RAG) backend built with FastAPI, Qdrant, Redis, SQLite, and Groq LLM.
 
 The application supports document ingestion, semantic search, conversational question answering, and multi-turn interview booking.
+
+## System Architecture
+
+The following diagram illustrates the overall architecture and how the main components interact.
+
+```mermaid
+flowchart TB
+    Client["Client / Swagger UI"]
+
+    subgraph API["FastAPI Application"]
+        direction TB
+        Upload["Document Upload API"]
+        Chat["Conversational Chat API"]
+        Booking["Interview Booking API"]
+    end
+
+    subgraph Ingestion["Document Ingestion Pipeline"]
+        Extract["Text Extraction"]
+        Chunk["Chunking<br/>Fixed / Recursive"]
+        Embed["Sentence Transformer<br/>Embeddings"]
+    end
+
+    subgraph RAG["Conversational RAG Pipeline"]
+        Retrieve["Semantic Retrieval"]
+        Prompt["Context + Conversation History"]
+        Generate["Groq LLM<br/>Answer Generation"]
+    end
+
+    subgraph BookingFlow["Interview Booking Pipeline"]
+        ExtractDetails["LLM Detail Extraction"]
+        Validate["Pydantic Validation"]
+    end
+
+    Qdrant[("Qdrant<br/>Vector Database")]
+    Redis[("Redis<br/>Conversation Memory")]
+    SQLite[("SQLite<br/>Metadata & Bookings")]
+    Groq["Groq API<br/>openai/gpt-oss-20b"]
+
+    Client --> API
+
+    Upload --> Extract --> Chunk --> Embed
+    Embed --> Qdrant
+    Upload --> SQLite
+
+    Chat --> Retrieve
+    Retrieve --> Qdrant
+    Chat --> Redis
+    Retrieve --> Prompt
+    Redis --> Prompt
+    Prompt --> Generate
+    Generate --> Groq
+    Groq --> Chat
+    Chat --> Client
+    Chat --> Redis
+
+    Booking --> ExtractDetails
+    ExtractDetails --> Groq
+    ExtractDetails --> Validate
+    Validate --> Redis
+    Validate --> SQLite
+    Booking --> Client
+```
 
 ## Features
 
@@ -47,43 +109,34 @@ The application supports document ingestion, semantic search, conversational que
 ## Project Structure
 
 ```text
-palmind/
-│
+rag-backend/
 ├── app/
 │   ├── api/
 │   │   └── routes/
 │   │       ├── bookings.py
 │   │       ├── chat.py
 │   │       └── documents.py
-│   │
 │   ├── core/
 │   │   └── config.py
-│   │
 │   ├── db/
 │   │   └── database.py
-│   │
 │   ├── integrations/
 │   │   ├── groq_client.py
 │   │   ├── qdrant_client.py
 │   │   └── redis_client.py
-│   │
 │   ├── models/
 │   │   ├── booking.py
 │   │   └── document.py
-│   │
 │   ├── schemas/
 │   │   ├── booking.py
 │   │   └── chat.py
-│   │
 │   ├── services/
 │   │   ├── booking.py
 │   │   ├── chunking.py
 │   │   ├── embeddings.py
 │   │   ├── ingestion.py
 │   │   └── rag.py
-│   │
 │   └── main.py
-│
 ├── tests/
 ├── .env.example
 ├── .gitignore
@@ -107,8 +160,8 @@ Make sure you have the following installed:
 ### 1. Clone the repository
 
 ```bash
-git clone <your-github-repository-url>
-cd palmind
+git clone https://github.com/sampadathapachhetri/rag-backend.git
+cd rag-backend
 ```
 
 ### 2. Create a virtual environment
